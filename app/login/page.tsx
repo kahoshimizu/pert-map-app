@@ -18,7 +18,7 @@ export default function LoginPage() {
       if (isRegister) {
         const { error: signupError } = await supabase.auth.signUp({ email, password });
         if (signupError) throw signupError;
-        alert("アカウントを作成しました！ログインしてください。");
+        alert("アカウントを作成しました。ログインしてください。");
         setIsRegister(false);
       } else {
         const { data, error: loginError } = await supabase.auth.signInWithPassword({ email, password });
@@ -26,58 +26,55 @@ export default function LoginPage() {
         if (data?.session) window.location.assign('/'); 
       }
     } catch (err: any) {
-      setError(err.message);
+      setError("メールアドレスまたはパスワードが正しくありません");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white p-10 rounded-[40px] shadow-2xl border border-slate-200">
-        {/* italicを完全に排除し、直立した極太のLOGIN */}
-        <h1 className="text-4xl font-black mb-10 text-center text-slate-800 uppercase tracking-tighter">
-          LOGIN
+    <main className="min-h-screen flex items-center justify-center p-6">
+      <div className="w-full max-w-sm bg-white p-8 rounded-xl shadow-md border border-gray-200">
+        <h1 className="text-2xl font-bold mb-8 text-center text-gray-800">
+          ログイン
         </h1>
         
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest block mb-2">メールアドレス</label>
-            {/* text-slate-900 で入力文字を自然な黒に指定 */}
+            <label className="text-sm font-medium text-gray-700 block mb-1">メールアドレス</label>
             <input 
               type="email" 
-              className="w-full border-b-4 p-2 text-xl font-black outline-none border-slate-100 focus:border-slate-800 transition placeholder-slate-400 text-slate-900 bg-transparent" 
+              className="w-full border border-gray-300 px-3 py-2 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition text-gray-900" 
               value={email} 
               onChange={(e) => setEmail(e.target.value)} 
               required 
-              placeholder="mail@example.com" 
+              placeholder="example@mail.com"
             />
           </div>
           <div>
-            <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest block mb-2">パスワード</label>
-            {/* text-slate-900 で入力文字を自然な黒に指定 */}
+            <label className="text-sm font-medium text-gray-700 block mb-1">パスワード</label>
             <input 
               type="password" 
-              className="w-full border-b-4 p-2 text-xl font-black outline-none border-slate-100 focus:border-slate-800 transition placeholder-slate-400 text-slate-900 bg-transparent" 
+              className="w-full border border-gray-300 px-3 py-2 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition text-gray-900" 
               value={password} 
               onChange={(e) => setPassword(e.target.value)} 
               required 
-              placeholder="••••••••" 
+              placeholder="パスワードを入力"
             />
           </div>
-          {error && <div className="text-red-500 text-xs font-black bg-red-50 p-4 rounded-2xl border border-red-100 uppercase">⚠️ {error}</div>}
+          {error && <div className="text-red-600 text-xs bg-red-50 p-3 rounded-lg border border-red-100">{error}</div>}
           
-          <button type="submit" disabled={loading} className="w-full bg-slate-900 text-white py-5 rounded-3xl font-black text-lg hover:bg-slate-700 transition active:scale-95 shadow-xl tracking-widest uppercase">
-            {loading ? "処理中..." : (isRegister ? "サインアップ" : "ログイン")}
+          <button type="submit" disabled={loading} className="w-full bg-blue-600 text-white py-2.5 rounded-lg font-medium hover:bg-blue-700 transition shadow-sm">
+            {loading ? "処理中..." : (isRegister ? "アカウント作成" : "ログイン")}
           </button>
         </form>
         
         <div className="mt-8 text-center">
           <button 
             onClick={() => setIsRegister(!isRegister)} 
-            className="text-slate-400 text-[13px] font-black hover:text-slate-800 transition uppercase tracking-widest underline decoration-2 underline-offset-4"
+            className="text-blue-600 text-sm hover:underline"
           >
-            {isRegister ? "すでにアカウントをお持ちですか？" : "新しくアカウントを作成する"}
+            {isRegister ? "すでにアカウントをお持ちの方" : "新規アカウント作成はこちら"}
           </button>
         </div>
       </div>

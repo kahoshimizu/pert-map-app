@@ -1,41 +1,23 @@
 @import "tailwindcss";
 
-/* 1. 全体フォント設定（パキッとしたシステム標準フォントに統一） */
 * {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif !important;
-  letter-spacing: -0.02em;
-}
-
-/* 2. ベーススタイル設定 */
-:root {
-  --background: #f8fafc; /* メイン画面に合わせた薄いグレー */
-  --foreground: #171717;
-}
-
-/* ダークモードでの色の衝突を防ぐため、必要に応じて背景色を固定 */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #f8fafc;
-    --foreground: #171717;
-  }
+  /* 日本人に最も馴染みのある、標準的なサンセーフ体（角ゴシック） */
+  font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background-color: #f3f4f6; /* 落ち着いた薄いグレー */
+  color: #1f2937; /* 標準的なダークグレー */
   margin: 0;
   padding: 0;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-/* 3. Tailwindテーマ設定 */
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+/* 入力欄のプレースホルダーを標準的な薄さに */
+input::placeholder {
+  color: #9ca3af;
 }
 
-/* 入力フォームの背景透過と文字色を安定させるための追加設定 */
-input {
-  color: #0f172a; /* slate-900相当 */
+/* スムーズなスクロール */
+html {
+  scroll-behavior: smooth;
 }
