@@ -1,16 +1,13 @@
-/* Google Fontsから Noto Sans JP を読み込む */
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap');
 
 * {
-  /* 全ての要素に Noto Sans JP を適用 */
   font-family: 'Noto Sans JP', sans-serif !important;
-  letter-spacing: -0.02em; /* 文字間を少し詰めると今っぽく見えます */
+  letter-spacing: -0.02em;
 }
 
 body {
   background-color: #f8fafc;
   margin: 0;
-  padding: 0;
 }
 
 @import "tailwindcss";
