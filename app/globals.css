@@ -1,10 +1,10 @@
-/* すべての要素にヒラギノ角ゴシックを適用 */
+/* Google Fontsから Noto Sans JP を読み込む */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap');
+
 * {
-  /* Mac/iPhoneで「ヒラギノ角ゴ ProN」を優先し、
-     予備として一般的なゴシック体を表示する設定です */
-  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif !important;
-  -webkit-font-smoothing: antialiased; /* 文字をより滑らかにする設定 */
-  -moz-osx-font-smoothing: grayscale;
+  /* 全ての要素に Noto Sans JP を適用 */
+  font-family: 'Noto Sans JP', sans-serif !important;
+  letter-spacing: -0.02em; /* 文字間を少し詰めると今っぽく見えます */
 }
 
 body {
