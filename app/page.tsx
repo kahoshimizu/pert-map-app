@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { supabase } from '@/utils/supabase';
 
 export default function LoginPage() {
@@ -9,17 +10,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [isRegister, setIsRegister] = useState(false);
-
-  // すでにログインしているかチェック
-  useEffect(() => {
-    const checkUser = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        window.location.assign('/'); // ログイン済みならメインへ
-      }
-    };
-    checkUser();
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,12 +44,24 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest block mb-2">Email</label>
-            <input type="email" className="w-full border-b-4 p-2 text-xl font-black outline-none border-slate-100 focus:border-slate-800 transition" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input 
+              type="email" 
+              className="w-full border-b-4 p-2 text-xl font-black outline-none border-slate-100 focus:border-slate-800 transition placeholder-slate-200" 
+              value={email} 
+              onChange={(e) => setEmail(e.target.value)} 
+              required 
+            />
           </div>
 
           <div>
             <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest block mb-2">Password</label>
-            <input type="password" className="w-full border-b-4 p-2 text-xl font-black outline-none border-slate-100 focus:border-slate-800 transition" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <input 
+              type="password" 
+              className="w-full border-b-4 p-2 text-xl font-black outline-none border-slate-100 focus:border-slate-800 transition placeholder-slate-200" 
+              value={password} 
+              onChange={(e) => setPassword(e.target.value)} 
+              required 
+            />
           </div>
 
           {error && <div className="text-red-500 text-xs font-black bg-red-50 p-4 rounded-2xl border border-red-100 uppercase italic">⚠️ {error}</div>}
