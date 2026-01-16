@@ -1,5 +1,5 @@
 * {
-  /* Apple製品ならヒラギノ、Windowsならメイリオ等を自動選択 */
+  /* iPhone/Mac/Windowsの標準フォントを使い、パキッとさせます */
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif !important;
   letter-spacing: -0.02em;
 }
