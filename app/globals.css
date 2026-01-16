@@ -1,3 +1,18 @@
+/* すべての要素にヒラギノ角ゴシックを適用 */
+* {
+  /* Mac/iPhoneで「ヒラギノ角ゴ ProN」を優先し、
+     予備として一般的なゴシック体を表示する設定です */
+  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif !important;
+  -webkit-font-smoothing: antialiased; /* 文字をより滑らかにする設定 */
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: #f8fafc;
+  margin: 0;
+  padding: 0;
+}
+
 @import "tailwindcss";
 
 :root {
