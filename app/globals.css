@@ -1,23 +1,12 @@
 @import "tailwindcss";
 
 * {
-  /* 日本人に最も馴染みのある、標準的なサンセーフ体（角ゴシック） */
-  font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+  font-family: sans-serif;
 }
 
 body {
-  background-color: #f3f4f6; /* 落ち着いた薄いグレー */
-  color: #1f2937; /* 標準的なダークグレー */
+  background-color: #f3f4f6;
+  color: #1f2937;
   margin: 0;
   padding: 0;
-}
-
-/* 入力欄のプレースホルダーを標準的な薄さに */
-input::placeholder {
-  color: #9ca3af;
-}
-
-/* スムーズなスクロール */
-html {
-  scroll-behavior: smooth;
 }
