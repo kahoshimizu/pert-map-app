@@ -17,11 +17,13 @@ export default function LoginPage() {
 
     try {
       if (isRegister) {
+        // サインアップ処理
         const { error: signupError } = await supabase.auth.signUp({ email, password });
         if (signupError) throw signupError;
         alert("アカウントを作成しました！ログインしてください。");
         setIsRegister(false);
       } else {
+        // ログイン処理
         const { data, error: loginError } = await supabase.auth.signInWithPassword({ email, password });
         if (loginError) throw loginError;
         if (data?.session) window.location.assign('/'); 
@@ -43,23 +45,48 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest block mb-2">メールアドレス</label>
-            <input type="email" className="w-full border-b-4 p-2 text-xl font-black outline-none border-slate-100 focus:border-slate-800 transition placeholder-slate-200" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input 
+              type="email" 
+              className="w-full border-b-4 p-2 text-xl font-black outline-none border-slate-100 focus:border-slate-800 transition placeholder-slate-200" 
+              value={email} 
+              onChange={(e) => setEmail(e.target.value)} 
+              required 
+              placeholder="example@mail.com"
+            />
           </div>
 
           <div>
             <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest block mb-2">パスワード</label>
-            <input type="password" className="w-full border-b-4 p-2 text-xl font-black outline-none border-slate-100 focus:border-slate-800 transition placeholder-slate-200" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <input 
+              type="password" 
+              className="w-full border-b-4 p-2 text-xl font-black outline-none border-slate-100 focus:border-slate-800 transition placeholder-slate-200" 
+              value={password} 
+              onChange={(e) => setPassword(e.target.value)} 
+              required 
+              placeholder="••••••••"
+            />
           </div>
 
-          {error && <div className="text-red-500 text-xs font-black bg-red-50 p-4 rounded-2xl border border-red-100 uppercase italic">⚠️ {error}</div>}
+          {error && (
+            <div className="text-red-500 text-xs font-black bg-red-50 p-4 rounded-2xl border border-red-100 uppercase italic animate-in fade-in slide-in-from-top-1">
+              ⚠️ {error}
+            </div>
+          )}
 
-          <button type="submit" disabled={loading} className="w-full bg-slate-900 text-white py-5 rounded-3xl font-black text-lg hover:bg-slate-700 transition active:scale-95 shadow-xl tracking-widest">
+          <button 
+            type="submit" 
+            disabled={loading} 
+            className="w-full bg-slate-900 text-white py-5 rounded-3xl font-black text-lg hover:bg-slate-700 transition active:scale-95 shadow-xl tracking-widest uppercase"
+          >
             {loading ? "処理中..." : (isRegister ? "サインアップ" : "ログイン")}
           </button>
         </form>
 
         <div className="mt-8 text-center">
-          <button onClick={() => setIsRegister(!isRegister)} className="text-slate-400 text-[10px] font-black hover:text-slate-800 transition uppercase tracking-widest underline decoration-2 underline-offset-4">
+          <button 
+            onClick={() => setIsRegister(!isRegister)} 
+            className="text-slate-400 text-[10px] font-black hover:text-slate-800 transition uppercase tracking-widest underline decoration-2 underline-offset-4"
+          >
             {isRegister ? "すでにアカウントをお持ちですか？" : "新しくアカウントを作成する"}
           </button>
         </div>

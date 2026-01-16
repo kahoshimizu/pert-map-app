@@ -11,6 +11,7 @@ interface Todo {
   subCategory: string;
   deadline: string;
   completed: boolean;
+  created_at?: string;
   user_id?: string;
 }
 
@@ -25,6 +26,7 @@ export default function Home() {
     { name: "PJ", color: "#f97316" },
     { name: "community", color: "#3b82f6" }
   ]);
+
   const [input, setInput] = useState("");
   const [selectedCat, setSelectedCat] = useState("PJ");
   const [newCatInput, setNewCatInput] = useState("");
@@ -32,54 +34,94 @@ export default function Home() {
   const [newSubCatInput, setNewSubCatInput] = useState("");
   const [dateInput, setDateInput] = useState("");
   const [colorInput, setColorInput] = useState("#3b82f6");
+  
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<'all' | 'active' | 'completed'>('all');
   const [loading, setLoading] = useState(true);
 
+  // データの取得とセッションチェック
   const fetchTodos = async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
       window.location.assign('/login');
       return;
     }
-    const { data } = await supabase.from('todos').select('*').order('created_at', { ascending: true });
-    if (data) setTodos(data);
+
+    const { data, error } = await supabase
+      .from('todos')
+      .select('*')
+      .order('created_at', { ascending: true });
+    
+    if (!error) setTodos(data || []);
     setLoading(false);
   };
 
   useEffect(() => {
     fetchTodos();
-    const saved = localStorage.getItem("my_cats_v10");
-    if (saved) setCatSettings(JSON.parse(saved));
+    const savedCats = localStorage.getItem("my_cats_v10");
+    if (savedCats) setCatSettings(JSON.parse(savedCats));
   }, []);
 
   useEffect(() => {
     localStorage.setItem("my_cats_v10", JSON.stringify(catSettings));
   }, [catSettings]);
 
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    window.location.assign('/login');
+  };
+
   const addTodo = async () => {
     const isNewCat = selectedCat === "NEW";
-    const finalCat = isNewCat ? newCatInput.trim() : selectedCat;
-    if (!input.trim() || !finalCat) return;
-    if (isNewCat && !catSettings.find(c => c.name === finalCat)) {
-      setCatSettings([...catSettings, { name: finalCat, color: colorInput }]);
+    const finalCatName = isNewCat ? newCatInput.trim() : selectedCat;
+
+    if (!input.trim() || !finalCatName) return;
+
+    if (isNewCat && !catSettings.find(c => c.name === finalCatName)) {
+      setCatSettings([...catSettings, { name: finalCatName, color: colorInput }]);
     }
-    const finalSub = selectedSubCat === "なし" ? "" : (selectedSubCat === "NEW_SUB" ? newSubCatInput.trim() : selectedSubCat);
+
+    const finalSubCat = selectedSubCat === "なし" ? "" : (selectedSubCat === "NEW_SUB" ? newSubCatInput.trim() : selectedSubCat);
+
     const { data: { user } } = await supabase.auth.getUser();
-    await supabase.from('todos').insert([{ 
-      text: input, category: finalCat, subCategory: finalSub, 
-      deadline: dateInput || null, completed: false, user_id: user?.id 
+    const { error: insertError } = await supabase.from('todos').insert([{ 
+      text: input, 
+      category: finalCatName, 
+      subCategory: finalSubCat, 
+      deadline: dateInput || null, 
+      completed: false,
+      user_id: user?.id
     }]);
-    setInput(""); setNewCatInput(""); setNewSubCatInput(""); setSelectedSubCat("なし");
+
+    if (!insertError) {
+      setInput(""); setNewCatInput(""); setNewSubCatInput(""); setSelectedSubCat("なし");
+      fetchTodos();
+    }
+  };
+
+  const toggleTodo = async (id: number, completed: boolean) => {
+    await supabase.from('todos').update({ completed: !completed }).eq('id', id);
+    fetchTodos();
+  };
+
+  const deleteTodo = async (id: number) => {
+    if(!confirm("削除しますか？")) return;
+    await supabase.from('todos').delete().eq('id', id);
     fetchTodos();
   };
 
   const downloadExcel = () => {
-    const data = filteredTodos.map(t => ({ "状態": t.completed ? "完了" : "未完了", "カテゴリ": t.category, "小カテゴリ": t.subCategory, "タスク名": t.text, "期限": t.deadline }));
+    const data = filteredTodos.map(t => ({ 
+      "状態": t.completed ? "完了" : "未完了", 
+      "カテゴリ": t.category, 
+      "小カテゴリ": t.subCategory, 
+      "タスク名": t.text, 
+      "期限": t.deadline 
+    }));
     const worksheet = XLSX.utils.json_to_sheet(data);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Tasks");
-    XLSX.writeFile(workbook, `todo_export.xlsx`);
+    XLSX.writeFile(workbook, `todo_list.xlsx`);
   };
 
   const filteredTodos = todos.filter(todo => {
@@ -90,102 +132,102 @@ export default function Home() {
     return matchesSearch;
   });
 
-  const allCats = Array.from(new Set([...catSettings.map(s => s.name), ...todos.map(t => t.category)]));
-  const existingSubCats = Array.from(new Set(todos.map(t => t.subCategory).filter(s => s !== "")));
+  const allCategoryNames = Array.from(new Set([...catSettings.map(s => s.name), ...todos.map(t => t.category)]));
+  const existingSubCats = Array.from(new Set(todos.filter(t => t.subCategory).map(t => t.subCategory)));
 
-  if (loading) return <div className="p-10 text-center font-black text-slate-300 uppercase italic tracking-widest">Loading...</div>;
+  if (loading) return <div className="min-h-screen flex items-center justify-center font-black text-slate-300">LOADING...</div>;
 
   return (
-    <main className="min-h-screen bg-slate-50 p-4 sm:p-8">
+    <main className="min-h-screen bg-slate-50 p-4 sm:p-8 relative">
       <div className="max-w-[1400px] mx-auto">
-        <div className="flex justify-between items-center mb-10">
-          <h1 className="text-4xl font-black tracking-tighter text-slate-800 uppercase italic">ToDo List</h1>
-          <button onClick={() => supabase.auth.signOut().then(() => window.location.assign('/login'))} className="bg-red-50 text-red-600 px-5 py-2 rounded-2xl text-xs font-black border border-red-100 hover:bg-red-100 transition uppercase tracking-widest">Logout</button>
+        <div className="flex justify-between items-center mb-8">
+          <h1 className="text-3xl font-black text-slate-800 uppercase italic tracking-tighter">ToDo List</h1>
+          <button onClick={handleLogout} className="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-xs font-black hover:bg-red-100 border border-red-100 transition uppercase">Logout</button>
         </div>
 
-        {/* 入力フォーム */}
-        <div className="bg-white p-8 rounded-[40px] shadow-2xl mb-12 border border-slate-200 max-w-2xl mx-auto space-y-8">
+        {/* 入力エリア */}
+        <div className="bg-white p-6 rounded-[32px] shadow-xl mb-8 border border-slate-200 max-w-2xl mx-auto space-y-6">
           <div>
-            <label className="text-[11px] font-black text-slate-400 ml-1 uppercase tracking-[0.2em] mb-2 block">Task Description</label>
-            <input className="w-full border-b-4 p-2 text-2xl font-black outline-none border-slate-100 focus:border-slate-800 transition placeholder-slate-200" value={input} onChange={(e) => setInput(e.target.value)} placeholder="WHAT NEEDS TO BE DONE?" />
+            <label className="text-[10px] font-black text-slate-400 ml-1 uppercase tracking-widest block mb-1">Task Name</label>
+            <input className="w-full border-b-2 p-2 text-xl font-bold outline-none border-slate-200 focus:border-slate-800 transition placeholder-slate-200" value={input} onChange={(e) => setInput(e.target.value)} placeholder="WHAT NEEDS TO BE DONE?" />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="flex flex-col">
-              <label className="text-[11px] font-black text-slate-400 ml-1 uppercase tracking-[0.2em] mb-2 block">Category</label>
-              <select className="border-2 border-slate-100 p-3 rounded-2xl bg-white font-black text-slate-700 outline-none focus:border-slate-800" value={selectedCat} onChange={(e) => setSelectedCat(e.target.value)}>
-                {catSettings.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
-                <option value="NEW">+ 新規カテゴリを作成</option>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1">
+              <label className="text-[10px] font-black text-slate-400 ml-1 uppercase tracking-widest">Category</label>
+              <select className="border border-slate-200 p-2 rounded-xl bg-white font-bold outline-none" value={selectedCat} onChange={(e) => setSelectedCat(e.target.value)}>
+                {catSettings.map(cat => <option key={cat.name} value={cat.name}>{cat.name}</option>)}
+                <option value="NEW">+ 新規カテゴリ...</option>
               </select>
               {selectedCat === "NEW" && (
-                <div className="mt-4 flex items-center gap-3 animate-in fade-in zoom-in-95">
-                  <div className="flex-1">
-                    <input className="w-full border-2 border-slate-900 p-3 rounded-2xl font-black text-sm outline-none" placeholder="カテゴリ名" value={newCatInput} onChange={(e) => setNewCatInput(e.target.value)} />
-                  </div>
-                  <input type="color" className="w-14 h-14 border-2 border-slate-900 rounded-2xl cursor-pointer p-1 bg-white shadow-sm" value={colorInput} onChange={(e) => setColorInput(e.target.value)} />
+                <div className="mt-2 flex gap-2 animate-in fade-in slide-in-from-top-1">
+                  <input className="flex-1 border border-slate-200 p-2 rounded-xl outline-none text-sm font-bold" placeholder="カテゴリ名" value={newCatInput} onChange={(e) => setNewCatInput(e.target.value)} />
+                  <input type="color" className="w-10 h-10 border-none rounded-lg cursor-pointer bg-transparent" value={colorInput} onChange={(e) => setColorInput(e.target.value)} />
                 </div>
               )}
             </div>
 
-            <div className="flex flex-col">
-              <label className="text-[11px] font-black text-slate-400 ml-1 uppercase tracking-[0.2em] mb-2 block">Sub Category</label>
-              <select className="border-2 border-slate-100 p-3 rounded-2xl bg-white font-black text-slate-700 outline-none focus:border-slate-800" value={selectedSubCat} onChange={(e) => setSelectedSubCat(e.target.value)}>
+            <div className="flex flex-col gap-1">
+              <label className="text-[10px] font-black text-slate-400 ml-1 uppercase tracking-widest">Sub Category</label>
+              <select className="border border-slate-200 p-2 rounded-xl bg-white font-bold outline-none" value={selectedSubCat} onChange={(e) => setSelectedSubCat(e.target.value)}>
                 <option value="なし">なし</option>
                 {existingSubCats.map(sub => <option key={sub} value={sub}>{sub}</option>)}
                 <option value="NEW_SUB">+ 新規小カテゴリ...</option>
               </select>
-              {selectedSubCat === "NEW_SUB" && <input className="mt-3 border-2 border-slate-800 p-3 rounded-2xl font-black text-sm outline-none animate-in fade-in" placeholder="小カテゴリ名" value={newSubCatInput} onChange={(e) => setNewSubCatInput(e.target.value)} />}
+              {selectedSubCat === "NEW_SUB" && (
+                <input className="mt-2 border border-slate-200 p-2 rounded-xl outline-none text-sm font-bold" placeholder="小カテゴリ名" value={newSubCatInput} onChange={(e) => setNewSubCatInput(e.target.value)} />
+              )}
             </div>
           </div>
 
           <div>
-            <label className="text-[11px] font-black text-slate-400 ml-1 uppercase tracking-[0.2em] mb-2 block">Due Date</label>
-            <input type="date" className="w-full border-2 border-slate-100 p-3 rounded-2xl font-black text-slate-700 outline-none focus:border-slate-800" value={dateInput} onChange={(e) => setDateInput(e.target.value)} />
+            <label className="text-[10px] font-black text-slate-400 ml-1 uppercase tracking-widest block mb-1">Deadline</label>
+            <input type="date" className="w-full border border-slate-200 p-2 rounded-xl outline-none font-bold text-slate-600" value={dateInput} onChange={(e) => setDateInput(e.target.value)} />
           </div>
 
-          <button onClick={addTodo} className="w-full bg-slate-900 text-white py-5 rounded-3xl font-black text-lg hover:bg-slate-700 transition active:scale-[0.98] shadow-xl uppercase tracking-widest">Add Task</button>
+          <button onClick={addTodo} className="w-full bg-slate-800 text-white py-4 rounded-2xl font-black hover:bg-slate-700 transition active:scale-95 shadow-lg uppercase tracking-widest">Add Task</button>
         </div>
 
-        {/* 検索・フィルターバー */}
-        <div className="bg-white p-5 rounded-3xl shadow-lg mb-12 flex flex-col lg:flex-row items-center justify-between gap-6 border border-slate-100 px-8">
-          <input className="w-full lg:w-80 bg-slate-50 border-2 border-slate-100 p-3 rounded-2xl outline-none font-black placeholder-slate-300 focus:border-slate-800 transition" placeholder="SEARCH TASKS..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-          <div className="flex bg-slate-100 p-1.5 rounded-2xl">
+        {/* 検索・フィルタ・Excel */}
+        <div className="bg-white p-4 rounded-2xl shadow-md mb-8 flex flex-col md:flex-row items-center justify-between gap-4 border border-slate-100 px-6">
+          <input className="w-full md:w-64 bg-slate-50 border border-slate-200 p-2 rounded-xl outline-none font-bold" placeholder="🔍 SEARCH..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+          <div className="flex bg-slate-100 p-1 rounded-xl">
             {(['all', 'active', 'completed'] as const).map((f) => (
-              <button key={f} onClick={() => setFilter(f)} className={`px-6 py-2 rounded-xl text-[10px] font-black transition uppercase tracking-tighter ${filter === f ? 'bg-white shadow-md text-slate-900' : 'text-slate-400 hover:text-slate-600'}`}>
-                {f === 'all' ? 'すべて' : f === 'active' ? '未完了' : '完了'}
+              <button key={f} onClick={() => setFilter(f)} className={`px-4 py-1.5 rounded-lg text-xs font-black transition uppercase ${filter === f ? 'bg-white shadow-sm text-slate-800' : 'text-slate-400 hover:text-slate-600'}`}>
+                {f === 'all' ? 'All' : f === 'active' ? 'Active' : 'Done'}
               </button>
             ))}
           </div>
-          <button onClick={downloadExcel} className="w-full lg:w-auto bg-green-500 text-white px-8 py-3 rounded-2xl text-[10px] font-black hover:bg-green-600 transition shadow-lg uppercase tracking-widest">Excel出力</button>
+          <button onClick={downloadExcel} className="bg-green-600 text-white px-6 py-2 rounded-xl text-xs font-black hover:bg-green-700 transition uppercase shadow-lg shadow-green-100">Excel Export</button>
         </div>
 
-        {/* 横スクロールリスト */}
-        <div className="flex gap-8 overflow-x-auto pb-12 snap-x">
-          {allCats.map(cat => {
-            const setting = catSettings.find(s => s.name === cat) || { name: cat, color: "#cbd5e1" };
-            const tasks = filteredTodos.filter(t => t.category === cat);
-            if (tasks.length === 0 && searchQuery) return null;
+        {/* タスク一覧（横スクロール） */}
+        <div className="flex gap-6 overflow-x-auto pb-8 snap-x px-2">
+          {allCategoryNames.map(catName => {
+            const setting = catSettings.find(s => s.name === catName) || { name: catName, color: "#cbd5e1" };
+            const tasksInCat = filteredTodos.filter(t => t.category === catName);
             return (
-              <div key={cat} className="w-80 flex-shrink-0 snap-start">
-                <div className="flex items-center justify-between mb-6 border-b-[6px] pb-2" style={{ borderColor: setting.color }}>
-                  <h2 className="text-2xl font-black text-slate-800 uppercase italic tracking-tighter truncate">{cat}</h2>
-                  <span className="text-white text-[11px] font-black px-3 py-1 rounded-lg" style={{ backgroundColor: setting.color }}>{tasks.length}</span>
+              <section key={catName} className="flex-shrink-0 w-80 snap-start">
+                <div className="flex items-center justify-between mb-4 border-b-4 pb-2" style={{ borderColor: setting.color }}>
+                  <h2 className="text-xl font-black text-slate-700 uppercase tracking-tighter truncate">{catName}</h2>
+                  <span className="text-[10px] font-black text-white px-2.5 py-1 rounded-full" style={{ backgroundColor: setting.color }}>{tasksInCat.length}</span>
                 </div>
-                <div className="space-y-4">
-                  {tasks.map(t => (
-                    <div key={t.id} className="bg-white p-5 rounded-[24px] shadow-sm border border-slate-100 group hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-                      <div className="flex items-start gap-4">
-                        <input type="checkbox" checked={t.completed} onChange={async () => { await supabase.from('todos').update({ completed: !t.completed }).eq('id', t.id); fetchTodos(); }} className="mt-1.5 w-6 h-6 rounded-lg accent-slate-900 cursor-pointer" />
+                <div className="flex flex-col gap-3">
+                  {tasksInCat.map(todo => (
+                    <div key={todo.id} className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 group hover:shadow-md transition">
+                      <div className="flex items-start gap-3">
+                        <input type="checkbox" checked={todo.completed} onChange={() => toggleTodo(todo.id, todo.completed)} className="mt-1.5 w-5 h-5 rounded-full accent-slate-800" />
                         <div className="flex-1 min-w-0">
-                          <p className={`text-base font-black leading-tight break-words ${t.completed ? 'line-through text-slate-200' : 'text-slate-800'}`}>{t.text}</p>
-                          {t.subCategory && <div className="text-[10px] font-black text-slate-300 mt-2 uppercase tracking-[0.15em]">[{t.subCategory}]</div>}
-                          {t.deadline && <div className="text-[10px] font-black text-slate-300 mt-1 italic uppercase">📅 {t.deadline}</div>}
+                          <p className={`font-bold leading-tight break-words ${todo.completed ? 'line-through text-slate-200' : 'text-slate-700'}`}>{todo.text}</p>
+                          {todo.subCategory && <div className="text-[9px] mt-1 text-slate-300 font-black uppercase tracking-widest">[{todo.subCategory}]</div>}
+                          {todo.deadline && <div className="text-[10px] mt-0.5 text-slate-300 font-bold italic">📅 {todo.deadline}</div>}
                         </div>
+                        <button onClick={() => deleteTodo(todo.id)} className="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-red-500 transition px-1 font-black">✕</button>
                       </div>
                     </div>
                   ))}
                 </div>
-              </div>
+              </section>
             );
           })}
         </div>
