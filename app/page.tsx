@@ -8,8 +8,8 @@ import * as XLSX from 'xlsx';
 
 // --- 直接Supabaseに接続 ---
 const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  "https://yyzhlzkcgpnfzzicmqqy.supabase.co", 
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl5emhsemtjZ3BuZnp6aWNtcXF5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg0Nzg1MDIsImV4cCI6MjA4NDA1NDUwMn0.uqNRdQT2EtfUPtGs4vrUcTjmDBnJj6zna5G0kWpgfzM" 
 );
 
 export default function TodoApp() {
