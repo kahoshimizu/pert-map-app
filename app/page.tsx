@@ -1,149 +1,212 @@
+
 "use client";
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { Search, Plus, Trash2, CheckCircle, Circle, FileText } from 'lucide-react';
+import { createClient } from '@supabase/supabase-js';
 import * as XLSX from 'xlsx';
-import { supabase } from '@/utils/supabase';
 
-interface Todo {
-  id: number;
-  text: string;
-  category: string;
-  subCategory: string;
-  deadline: string;
-  completed: boolean;
-}
+// --- 直接Supabaseに接続 ---
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
 
-interface CategorySetting {
-  name: string;
-  color: string;
-}
-
-export default function Home() {
-  const [todos, setTodos] = useState<Todo[]>([]);
-  const [catSettings, setCatSettings] = useState<CategorySetting[]>([]);
-  const [input, setInput] = useState("");
-  const [selectedCat, setSelectedCat] = useState("");
-  const [newCatInput, setNewCatInput] = useState("");
-  const [selectedSubCat, setSelectedSubCat] = useState("なし");
-  const [newSubCatInput, setNewSubCatInput] = useState("");
-  const [dateInput, setDateInput] = useState("");
-  const [colorInput, setColorInput] = useState("#3b82f6");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filter, setFilter] = useState<'all' | 'active' | 'completed'>('all');
+export default function TodoApp() {
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [taskName, setTaskName] = useState('');
+  const [subCategory, setSubCategory] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [filterTab, setFilterTab] = useState<'all' | 'active' | 'completed'>('all');
 
-  const fetchTodos = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { window.location.assign('/login'); return; }
-    const { data } = await supabase.from('todos').select('*').order('created_at', { ascending: true });
-    if (data) setTodos(data);
+  const fetchTasks = async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('todos')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (!error) setTasks(data || []);
     setLoading(false);
   };
 
-  useEffect(() => {
-    fetchTodos();
-    const saved = localStorage.getItem("todo_cats_v2026");
-    if (saved) setCatSettings(JSON.parse(saved));
-  }, []);
+  useEffect(() => { fetchTasks(); }, []);
 
-  useEffect(() => {
-    if (catSettings.length > 0) {
-      localStorage.setItem("todo_cats_v2026", JSON.stringify(catSettings));
-    }
-  }, [catSettings]);
-
-  const addTodo = async () => {
-    const isNewCat = selectedCat === "NEW";
-    const finalCat = isNewCat ? newCatInput.trim() : selectedCat;
-    if (!input.trim() || !finalCat) {
-      alert("タスク名とカテゴリを入力してください");
-      return;
-    }
-    if (isNewCat && !catSettings.find(c => c.name === finalCat)) {
-      setCatSettings([...catSettings, { name: finalCat, color: colorInput }]);
-    }
-    const finalSub = selectedSubCat === "なし" ? "" : (selectedSubCat === "NEW_SUB" ? newSubCatInput.trim() : selectedSubCat);
-    const { data: { user } } = await supabase.auth.getUser();
-    await supabase.from('todos').insert([{ text: input, category: finalCat, subCategory: finalSub, deadline: dateInput || null, completed: false, user_id: user?.id }]);
-    setInput(""); setNewCatInput(""); setNewSubCatInput(""); setSelectedSubCat("なし");
-    fetchTodos();
+  const addTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!taskName) return alert('タスク名を入力してください');
+    const { error } = await supabase.from('todos').insert([{
+      title: taskName, sub_category: subCategory, start_date: startDate, end_date: endDate, is_completed: false,
+    }]);
+    if (error) alert('追加に失敗しました。');
+    else { setTaskName(''); setSubCategory(''); setStartDate(''); setEndDate(''); fetchTasks(); }
   };
 
-  const downloadExcel = () => {
-    const data = todos.map(t => ({ "状態": t.completed ? "完了" : "未完了", "カテゴリ": t.category, "小カテゴリ": t.subCategory, "タスク名": t.text, "期限": t.deadline }));
-    const worksheet = XLSX.utils.json_to_sheet(data);
+  const toggleComplete = async (id: any, currentStatus: any) => {
+    await supabase.from('todos').update({ is_completed: !currentStatus }).eq('id', id);
+    fetchTasks();
+  };
+
+  const deleteTask = async (id: any) => {
+    if (confirm('削除しますか？')) {
+      await supabase.from('todos').delete().eq('id', id);
+      fetchTasks();
+    }
+  };
+
+  const exportToExcel = () => {
+    const worksheet = XLSX.utils.json_to_sheet(tasks);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Tasks");
-    XLSX.writeFile(workbook, `todo_list.xlsx`);
+    XLSX.writeFile(workbook, "todo_list.xlsx");
   };
 
-  const filteredTodos = todos.filter(todo => {
-    const matchesSearch = todo.text.toLowerCase().includes(searchQuery.toLowerCase()) || todo.category.toLowerCase().includes(searchQuery.toLowerCase());
-    if (filter === 'active') return matchesSearch && !todo.completed;
-    if (filter === 'completed') return matchesSearch && todo.completed;
+  const filteredTasks = tasks.filter(task => {
+    const matchesSearch = 
+      task.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      task.sub_category?.toLowerCase().includes(searchQuery.toLowerCase());
+    if (filterTab === 'active') return matchesSearch && !task.is_completed;
+    if (filterTab === 'completed') return matchesSearch && task.is_completed;
     return matchesSearch;
   });
 
-  const allCats = Array.from(new Set([...catSettings.map(s => s.name), ...todos.map(t => t.category)]));
-  const existingSubCats = Array.from(new Set(todos.map(t => t.subCategory).filter(s => s !== "")));
-
-  if (loading) return <div className="p-10 text-center text-gray-400">読み込み中...</div>;
-
   return (
-    <main className="min-h-screen p-4 sm:p-8 bg-gray-50">
-      <div className="max-w-[1200px] mx-auto">
+    <div className="min-h-screen bg-gray-50 p-4 md:p-8 text-gray-800">
+      <div className="max-w-5xl mx-auto bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
+        
+        {/* ヘッダー */}
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-xl font-bold text-gray-800">ToDoリスト</h1>
-          <button onClick={() => supabase.auth.signOut().then(() => window.location.assign('/login'))} className="text-sm text-gray-500 hover:text-red-600">ログアウト</button>
+          <h1 className="text-2xl font-bold text-gray-900">タスク管理システム</h1>
+          <button 
+            onClick={exportToExcel}
+            className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition shadow-sm"
+          >
+            <FileText size={18} /> Excel出力
+          </button>
         </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-sm mb-8 border border-gray-200 space-y-4">
-          <input className="w-full border-b border-gray-300 py-2 text-lg outline-none focus:border-blue-500" value={input} onChange={(e) => setInput(e.target.value)} placeholder="新しいタスクを入力..." />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <select className="border border-gray-300 p-2 rounded text-sm bg-white" value={selectedCat} onChange={(e) => setSelectedCat(e.target.value)}>
-              <option value="">カテゴリを選択</option>
-              {catSettings.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
-              <option value="NEW">+ 新規カテゴリ作成</option>
-            </select>
-            <select className="border border-gray-300 p-2 rounded text-sm bg-white" value={selectedSubCat} onChange={(e) => setSelectedSubCat(e.target.value)}>
-              <option value="なし">サブカテゴリなし</option>
-              {existingSubCats.map(sub => <option key={sub} value={sub}>{sub}</option>)}
-              <option value="NEW_SUB">+ 新規作成</option>
-            </select>
+        {/* 1. タスク入力エリア（水色の枠）を最上部へ */}
+        <form onSubmit={addTask} className="grid grid-cols-1 md:grid-cols-5 gap-3 mb-10 bg-blue-50 p-6 rounded-xl border border-blue-100 shadow-inner">
+          <div className="md:col-span-2">
+            <label className="block text-xs font-bold text-gray-500 mb-1 text-blue-800">タスク名</label>
+            <input placeholder="何をする？" value={taskName} onChange={(e) => setTaskName(e.target.value)} className="w-full p-2 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-400 outline-none" />
           </div>
-          {selectedCat === "NEW" && <div className="flex gap-2"><input className="flex-1 border border-gray-300 p-2 rounded text-sm" placeholder="新カテゴリ名" value={newCatInput} onChange={(e) => setNewCatInput(e.target.value)} /><input type="color" className="w-10 h-10 cursor-pointer" value={colorInput} onChange={(e) => setColorInput(e.target.value)} /></div>}
-          {selectedSubCat === "NEW_SUB" && <input className="w-full border border-gray-300 p-2 rounded text-sm" placeholder="新サブカテゴリ名" value={newSubCatInput} onChange={(e) => setNewSubCatInput(e.target.value)} />}
-          <input type="date" className="w-full border border-gray-300 p-2 rounded text-sm" value={dateInput} onChange={(e) => setDateInput(e.target.value)} />
-          <button onClick={addTodo} className="w-full bg-blue-600 text-white py-2 rounded font-medium hover:bg-blue-700">追加する</button>
+          <div>
+            <label className="block text-xs font-bold text-gray-500 mb-1 text-blue-800">サブカテゴリ</label>
+            <input placeholder="例: デザイン" value={subCategory} onChange={(e) => setSubCategory(e.target.value)} className="w-full p-2 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-400 outline-none" />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-gray-500 mb-1 text-blue-800">開始日</label>
+            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full p-2 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-400 outline-none" />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-gray-500 mb-1 text-blue-800">終了日</label>
+            <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full p-2 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-400 outline-none" />
+          </div>
+          <button 
+            type="submit"
+            className="md:col-span-5 bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition font-bold flex items-center justify-center gap-2 shadow-md"
+          >
+            <Plus size={20} /> タスクを追加する
+          </button>
+        </form>
+
+        {/* 2. 検索エリア（水色枠の下へ移動） */}
+        <div className="flex mb-6">
+          <div className="relative flex-1 flex">
+            <input
+              type="text"
+              placeholder="タスク名やサブカテゴリで検索..."
+              className="w-full p-3 border border-gray-300 rounded-l-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <button className="bg-blue-600 text-white px-6 rounded-r-xl hover:bg-blue-700 transition">
+              <Search size={20} />
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-col md:flex-row gap-4 mb-8">
-          <input className="border border-gray-300 p-2 rounded text-sm flex-1" placeholder="検索..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-          <button onClick={downloadExcel} className="bg-green-600 text-white px-4 py-2 rounded text-sm">Excel出力</button>
+        {/* 3. タブ切り替えエリア（検索エリアの下へ移動） */}
+        <div className="flex gap-2 mb-6 border-b pb-1">
+          <button 
+            onClick={() => setFilterTab('all')}
+            className={`px-4 py-2 text-sm font-bold transition ${filterTab === 'all' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+          >
+            すべて ({tasks.length})
+          </button>
+          <button 
+            onClick={() => setFilterTab('active')}
+            className={`px-4 py-2 text-sm font-bold transition ${filterTab === 'active' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+          >
+            未完了 ({tasks.filter(t => !t.is_completed).length})
+          </button>
+          <button 
+            onClick={() => setFilterTab('completed')}
+            className={`px-4 py-2 text-sm font-bold transition ${filterTab === 'completed' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-400 hover:text-gray-600'}`}
+          >
+            完了 ({tasks.filter(t => t.is_completed).length})
+          </button>
         </div>
 
-        <div className="flex gap-6 overflow-x-auto pb-4">
-          {allCats.map(cat => {
-            const setting = catSettings.find(s => s.name === cat) || { name: cat, color: "#9ca3af" };
-            const tasks = filteredTodos.filter(t => t.category === cat);
-            return (
-              <div key={cat} className="w-72 flex-shrink-0">
-                <div className="flex items-center gap-2 mb-4 border-b-2 pb-1" style={{ borderColor: setting.color }}>
-                  <h2 className="font-bold text-gray-700">{cat}</h2>
-                </div>
-                <div className="space-y-2">
-                  {tasks.map(t => (
-                    <div key={t.id} className="bg-white p-3 rounded shadow-sm border border-gray-100 flex items-start gap-2">
-                      <input type="checkbox" checked={t.completed} onChange={async () => { await supabase.from('todos').update({ completed: !t.completed }).eq('id', t.id); fetchTodos(); }} className="mt-1" />
-                      <div className="flex-1 text-sm text-gray-700 break-words">{t.text}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
+        {/* タスク一覧（テーブル表示） */}
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse">
+            <thead>
+              <tr className="bg-gray-100 border-b-2 border-gray-200">
+                <th className="p-4 text-left w-16 text-gray-600 text-sm font-bold">状態</th>
+                <th className="p-4 text-left text-gray-600 text-sm font-bold">内容 / サブカテゴリ</th>
+                <th className="p-4 text-left text-gray-600 text-sm font-bold">期間</th>
+                <th className="p-4 text-center text-gray-600 text-sm font-bold">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr><td colSpan={4} className="p-8 text-center text-gray-400 italic">読み込み中...</td></tr>
+              ) : filteredTasks.length === 0 ? (
+                <tr><td colSpan={4} className="p-12 text-center text-gray-400 italic font-medium">表示するタスクがありません</td></tr>
+              ) : (
+                filteredTasks.map((task: any) => (
+                  <tr key={task.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                    <td className="p-4">
+                      <button onClick={() => toggleComplete(task.id, task.is_completed)}>
+                        {task.is_completed ? 
+                          <CheckCircle className="text-green-500" /> : 
+                          <Circle className="text-gray-300 hover:text-blue-500" />
+                        }
+                      </button>
+                    </td>
+                    <td className="p-4">
+                      <div className={`font-bold ${task.is_completed ? 'line-through text-gray-400' : 'text-gray-900 font-extrabold'}`}>
+                        {task.title}
+                      </div>
+                      <div className="text-xs text-blue-600 font-bold mt-1 uppercase bg-blue-50 inline-block px-1.5 py-0.5 rounded border border-blue-100">
+                        {task.sub_category || '---'}
+                      </div>
+                    </td>
+                    <td className="p-4 text-sm text-gray-600">
+                      <div className="flex flex-col">
+                        <span className="font-medium text-gray-700">{task.start_date || '-'}</span>
+                        <span className="text-gray-500">{task.end_date || '-'}</span>
+                      </div>
+                    </td>
+                    <td className="p-4 text-center">
+                      <button 
+                        onClick={() => deleteTask(task.id)}
+                        className="text-red-200 hover:text-red-600 transition-colors"
+                      >
+                        <Trash2 size={20} />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
