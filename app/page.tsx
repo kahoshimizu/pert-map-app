@@ -6,10 +6,10 @@ import { Search, Plus, Trash2, CheckCircle, Circle, FileText } from 'lucide-reac
 import { createClient } from '@supabase/supabase-js';
 import * as XLSX from 'xlsx';
 
-// --- 直接Supabaseに接続 ---
+// 【重要】process.env... を使わず、"" の中に直接値を入れます
 const supabase = createClient(
-  "https://yyzhlzkcgpnfzzicmqqy.supabase.co", 
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl5emhsemtjZ3BuZnp6aWNtcXF5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg0Nzg1MDIsImV4cCI6MjA4NDA1NDUwMn0.uqNRdQT2EtfUPtGs4vrUcTjmDBnJj6zna5G0kWpgfzM" 
+  "https://yyzhlzkcgpnfzzicmqqy.supabase.co", // ← 実際のURLに書き換え
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl5emhsemtjZ3BuZnp6aWNtcXF5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg0Nzg1MDIsImV4cCI6MjA4NDA1NDUwMn0.uqNRdQT2EtfUPtGs4vrUcTjmDBnJj6zna5G0kWpgfzM" // ← 実際の長いanonキーに書き換え
 );
 
 export default function TodoApp() {
